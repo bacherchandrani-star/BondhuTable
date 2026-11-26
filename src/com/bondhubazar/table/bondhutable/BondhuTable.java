@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.google.appinventor.components.annotations.Extension;
 import com.google.appinventor.components.annotations.DesignerComponent;
 import com.google.appinventor.components.annotations.SimpleEvent;
 import com.google.appinventor.components.annotations.SimpleFunction;
@@ -33,7 +34,8 @@ import java.util.ArrayList;
         nonVisible = true,
         iconName = "images/extension.png"
 )
-
+@SimpleObject(external = true)
+@Extension
 public class BondhuTable extends AndroidNonvisibleComponent {
 
     private final Activity activity;
