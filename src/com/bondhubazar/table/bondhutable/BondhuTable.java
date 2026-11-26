@@ -789,4 +789,147 @@ public class BondhuTable extends AndroidNonvisibleComponent {
     // ==============================
 
     @SimpleFunction(description = "সব Row মুছে ফেলবে")
-    public void ClearR
+    public void ClearRows() {
+
+        if (tableLayout == null) {
+            return;
+        }
+
+        while (tableLayout.getChildCount() > 1) {
+
+            tableLayout.removeViewAt(1);
+        }
+
+        rows.clear();
+
+        cellViews.clear();
+
+        selectedRow = -1;
+
+        pendingDeleteRow = -1;
+
+        TableCleared();
+    }
+
+    // ==============================
+    // ২৪. Cell Validation
+    // ==============================
+
+    private boolean validCell(int row, int column) {
+
+        return row >= 0 &&
+                row < rows.size() &&
+                column >= 0 &&
+                column < headers.size();
+    }
+
+    // ==============================
+    // ২৫. Table Remove
+    // ==============================
+
+    @SimpleFunction(description = "সম্পূর্ণ Table Remove")
+    public void RemoveTable() {
+
+        if (verticalScroll != null) {
+
+            ViewGroup parent =
+                    (ViewGroup) verticalScroll.getParent();
+
+            if (parent != null) {
+                parent.removeView(verticalScroll);
+            }
+        }
+
+        tableLayout = null;
+
+        headerLayout = null;
+
+        horizontalScroll = null;
+
+        verticalScroll = null;
+
+        headers.clear();
+
+        rows.clear();
+
+        columnWidths.clear();
+
+        cellViews.clear();
+
+        headerViews.clear();
+
+        selectedRow = -1;
+
+        TableRemoved();
+    }
+
+    // ==============================
+    // ২৬. Events
+    // ==============================
+
+    @SimpleEvent(description = "Table তৈরি হলে")
+    public void TableCreated() {
+        EventDispatcher.dispatchEvent(this, "TableCreated");
+    }
+
+    @SimpleEvent(description = "Row যোগ হলে")
+    public void RowAdded(int rowIndex) {
+        EventDispatcher.dispatchEvent(this, "RowAdded", rowIndex);
+    }
+
+    @SimpleEvent(description = "Row Click হলে")
+    public void RowClicked(int rowIndex) {
+        EventDispatcher.dispatchEvent(this, "RowClicked", rowIndex);
+    }
+
+    @SimpleEvent(description = "Cell Click হলে")
+    public void CellClicked(int rowIndex, int columnIndex, String value) {
+        EventDispatcher.dispatchEvent(
+                this, "CellClicked", rowIndex, columnIndex, value
+        );
+    }
+
+    @SimpleEvent(description = "Cell Update হলে")
+    public void CellUpdated(int rowIndex, int columnIndex, String value) {
+        EventDispatcher.dispatchEvent(
+                this, "CellUpdated", rowIndex, columnIndex, value
+        );
+    }
+
+    @SimpleEvent(description = "Row Edit হলে")
+    public void RowEdited(int rowIndex) {
+        EventDispatcher.dispatchEvent(this, "RowEdited", rowIndex);
+    }
+
+    @SimpleEvent(description = "Row Delete হলে")
+    public void RowRemoved(int rowIndex) {
+        EventDispatcher.dispatchEvent(this, "RowRemoved", rowIndex);
+    }
+
+    @SimpleEvent(description = "Delete Cancel হলে")
+    public void DeleteCancelled(int rowIndex) {
+        EventDispatcher.dispatchEvent(this, "DeleteCancelled", rowIndex);
+    }
+
+    @SimpleEvent(description = "Column Width পরিবর্তন হলে")
+    public void ColumnWidthChanged(int columnIndex, int width) {
+        EventDispatcher.dispatchEvent(
+                this, "ColumnWidthChanged", columnIndex, width
+        );
+    }
+
+    @SimpleEvent(description = "সব Row মুছে গেলে")
+    public void TableCleared() {
+        EventDispatcher.dispatchEvent(this, "TableCleared");
+    }
+
+    @SimpleEvent(description = "Table Remove হলে")
+    public void TableRemoved() {
+        EventDispatcher.dispatchEvent(this, "TableRemoved");
+    }
+
+    @SimpleEvent(description = "Error হলে")
+    public void ErrorOccurred(String message) {
+        EventDispatcher.dispatchEvent(this, "ErrorOccurred", message);
+    }
+}
