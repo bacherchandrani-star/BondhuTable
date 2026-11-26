@@ -22,7 +22,6 @@ import com.google.appinventor.components.runtime.AndroidNonvisibleComponent;
 import com.google.appinventor.components.runtime.AndroidViewComponent;
 import com.google.appinventor.components.runtime.ComponentContainer;
 import com.google.appinventor.components.runtime.EventDispatcher;
-import com.google.appinventor.components.runtime.Form;
 import com.google.appinventor.components.runtime.util.YailList;
 
 import java.util.ArrayList;
@@ -50,23 +49,23 @@ public class BondhuTable extends AndroidNonvisibleComponent {
 
     private ScrollView verticalScroll;
 
-    // Table-এর Header
+    // Header List
     private final ArrayList<String> headers =
             new ArrayList<>();
 
-    // Table-এর সব Row
+    // সব Row-এর Data
     private final ArrayList<ArrayList<String>> rows =
             new ArrayList<>();
 
-    // প্রতিটি Column-এর Width
+    // Column Width
     private final ArrayList<Integer> columnWidths =
             new ArrayList<>();
 
-    // Header এবং Cell-এর View
+    // Cell Views
     private final ArrayList<ArrayList<TextView>> cellViews =
             new ArrayList<>();
 
-    // Header View
+    // Header Views
     private final ArrayList<TextView> headerViews =
             new ArrayList<>();
 
@@ -98,8 +97,30 @@ public class BondhuTable extends AndroidNonvisibleComponent {
 
     // DP থেকে Pixel
     private int dp(int value) {
-        return (int) (value * activity.getResources()
-                .getDisplayMetrics().density + 0.5f);
+
+        return (int) (
+                value * activity.getResources()
+                        .getDisplayMetrics().density + 0.5f
+        );
+    }
+
+    // ==============================
+    // Background তৈরি
+    // ==============================
+
+    private void applyBackground(View view, int color) {
+
+        GradientDrawable background =
+                new GradientDrawable();
+
+        background.setColor(color);
+
+        background.setStroke(dp(1), borderColor);
+
+        view.setBackground(background);
+
+        // Background Color মনে রাখা
+        view.setTag(Integer.valueOf(color));
     }
 
     // ==============================
@@ -113,12 +134,18 @@ public class BondhuTable extends AndroidNonvisibleComponent {
 
         try {
 
-            RemoveTable();
+            if (arrangement == null) {
+                ErrorOccurred("Arrangement পাওয়া যায়নি");
+                return;
+            }
 
             if (!(arrangement.getView() instanceof ViewGroup)) {
                 ErrorOccurred("Arrangement অবশ্যই Layout হতে হবে");
                 return;
             }
+
+            // পুরোনো Table সরানো
+            removeTableInternal();
 
             headers.clear();
             rows.clear();
@@ -126,7 +153,11 @@ public class BondhuTable extends AndroidNonvisibleComponent {
             cellViews.clear();
             headerViews.clear();
 
-            String[] headerArray = headerList.toStringArray();
+            selectedRow = -1;
+            pendingDeleteRow = -1;
+
+            String[] headerArray =
+                    headerList.toStringArray();
 
             for (String header : headerArray) {
 
@@ -135,7 +166,7 @@ public class BondhuTable extends AndroidNonvisibleComponent {
                 columnWidths.add(defaultColumnWidth);
             }
 
-            if (headers.size() == 0) {
+            if (headers.isEmpty()) {
                 ErrorOccurred("Header পাওয়া যায়নি");
                 return;
             }
@@ -146,7 +177,8 @@ public class BondhuTable extends AndroidNonvisibleComponent {
             verticalScroll.setFillViewport(false);
 
             // Horizontal Scroll
-            horizontalScroll = new HorizontalScrollView(activity);
+            horizontalScroll =
+                    new HorizontalScrollView(activity);
 
             horizontalScroll.setFillViewport(false);
 
@@ -155,12 +187,16 @@ public class BondhuTable extends AndroidNonvisibleComponent {
             // Main Table Layout
             tableLayout = new LinearLayout(activity);
 
-            tableLayout.setOrientation(LinearLayout.VERTICAL);
+            tableLayout.setOrientation(
+                    LinearLayout.VERTICAL
+            );
 
             // Header Layout
             headerLayout = new LinearLayout(activity);
 
-            headerLayout.setOrientation(LinearLayout.HORIZONTAL);
+            headerLayout.setOrientation(
+                    LinearLayout.HORIZONTAL
+            );
 
             // Header তৈরি
             for (int i = 0; i < headers.size(); i++) {
@@ -225,21 +261,17 @@ public class BondhuTable extends AndroidNonvisibleComponent {
         cell.setGravity(Gravity.CENTER);
 
         cell.setPadding(
-                dp(8), dp(10), dp(8), dp(10)
+                dp(8),
+                dp(10),
+                dp(8),
+                dp(10)
         );
 
         if (bold) {
             cell.setTypeface(null, Typeface.BOLD);
         }
 
-        GradientDrawable background =
-                new GradientDrawable();
-
-        background.setColor(backgroundColor);
-
-        background.setStroke(dp(1), borderColor);
-
-        cell.setBackground(background);
+        applyBackground(cell, backgroundColor);
 
         LinearLayout.LayoutParams params =
                 new LinearLayout.LayoutParams(
@@ -264,30 +296,35 @@ public class BondhuTable extends AndroidNonvisibleComponent {
             return;
         }
 
-        String[] valueArray = values.toStringArray();
+        String[] valueArray =
+                values.toStringArray();
 
         if (valueArray.length != headers.size()) {
             ErrorOccurred("Column এবং Value সংখ্যা সমান নয়");
             return;
         }
 
-        ArrayList<String> newRow = new ArrayList<>();
+        ArrayList<String> newRow =
+                new ArrayList<>();
 
-        LinearLayout rowLayout = new LinearLayout(activity);
+        LinearLayout rowLayout =
+                new LinearLayout(activity);
 
-        rowLayout.setOrientation(LinearLayout.HORIZONTAL);
+        rowLayout.setOrientation(
+                LinearLayout.HORIZONTAL
+        );
 
-        ArrayList<TextView> rowCells = new ArrayList<>();
+        ArrayList<TextView> rowCells =
+                new ArrayList<>();
 
-        int rowIndex = rows.size();
+        // গুরুত্বপূর্ণ: Loop-এর বাইরে Index
+        final int clickedRow = rows.size();
 
         for (int i = 0; i < valueArray.length; i++) {
 
             newRow.add(valueArray[i]);
 
             final int columnIndex = i;
-
-            final int clickedRow = rowIndex;
 
             TextView cell = createCell(
                     valueArray[i],
@@ -301,10 +338,14 @@ public class BondhuTable extends AndroidNonvisibleComponent {
 
             rowLayout.addView(cell);
 
-            cell.setOnClickListener(new View.OnClickListener() {
+            // Cell Click
+            cell.setOnClickListener(
+                    new View.OnClickListener() {
 
                 @Override
                 public void onClick(View view) {
+
+                    selectedRow = clickedRow;
 
                     CellClicked(
                             clickedRow,
@@ -320,7 +361,8 @@ public class BondhuTable extends AndroidNonvisibleComponent {
         cellViews.add(rowCells);
 
         // Row Click
-        rowLayout.setOnClickListener(new View.OnClickListener() {
+        rowLayout.setOnClickListener(
+                new View.OnClickListener() {
 
             @Override
             public void onClick(View view) {
@@ -333,15 +375,17 @@ public class BondhuTable extends AndroidNonvisibleComponent {
 
         tableLayout.addView(rowLayout);
 
-        RowAdded(rowIndex);
+        RowAdded(clickedRow);
     }
 
     // ==============================
-    // ৪. Cell-এর Value পাওয়া
+    // ৪. Cell Value পাওয়া
     // ==============================
 
     @SimpleFunction(description = "Cell-এর Value দেবে")
-    public String getCell(int rowIndex, int columnIndex) {
+    public String getCell(
+            int rowIndex,
+            int columnIndex) {
 
         if (!validCell(rowIndex, columnIndex)) {
             return "";
@@ -361,6 +405,7 @@ public class BondhuTable extends AndroidNonvisibleComponent {
             String newValue) {
 
         if (!validCell(rowIndex, columnIndex)) {
+
             ErrorOccurred("Invalid Row অথবা Column");
             return;
         }
@@ -375,20 +420,25 @@ public class BondhuTable extends AndroidNonvisibleComponent {
     }
 
     // ==============================
-    // ৬. Row Edit
+    // ৬. সম্পূর্ণ Row Edit
     // ==============================
 
     @SimpleFunction(description = "সম্পূর্ণ Row Edit করবে")
-    public void EditRow(int rowIndex, YailList values) {
+    public void EditRow(
+            int rowIndex,
+            YailList values) {
 
         if (rowIndex < 0 || rowIndex >= rows.size()) {
+
             ErrorOccurred("Invalid Row");
             return;
         }
 
-        String[] valueArray = values.toStringArray();
+        String[] valueArray =
+                values.toStringArray();
 
         if (valueArray.length != headers.size()) {
+
             ErrorOccurred("Column সংখ্যা মিলছে না");
             return;
         }
@@ -409,6 +459,7 @@ public class BondhuTable extends AndroidNonvisibleComponent {
     public void RemoveRow(int rowIndex) {
 
         if (rowIndex < 0 || rowIndex >= rows.size()) {
+
             ErrorOccurred("Invalid Row");
             return;
         }
@@ -426,10 +477,15 @@ public class BondhuTable extends AndroidNonvisibleComponent {
     }
 
     // ==============================
-    // ৮. Delete Confirmation Dialog
+    // ৮. Delete Dialog
     // ==============================
 
     private void ShowDeleteDialog(final int rowIndex) {
+
+        if (activity.isFinishing()) {
+            pendingDeleteRow = -1;
+            return;
+        }
 
         AlertDialog.Builder builder =
                 new AlertDialog.Builder(activity);
@@ -458,11 +514,18 @@ public class BondhuTable extends AndroidNonvisibleComponent {
                 }
         );
 
+        builder.setOnCancelListener(dialog -> {
+
+            pendingDeleteRow = -1;
+
+            DeleteCancelled(rowIndex);
+        });
+
         builder.show();
     }
 
     // ==============================
-    // ৯. নিশ্চিতভাবে Row Delete
+    // ৯. Confirmation ছাড়া Delete
     // ==============================
 
     @SimpleFunction(description = "Confirmation ছাড়া Row Delete করবে")
@@ -471,13 +534,20 @@ public class BondhuTable extends AndroidNonvisibleComponent {
         DeleteRowNow(rowIndex);
     }
 
+    // ==============================
+    // ১০. Delete সম্পন্ন
+    // ==============================
+
     private void DeleteRowNow(int rowIndex) {
+
+        if (tableLayout == null) {
+            return;
+        }
 
         if (rowIndex < 0 || rowIndex >= rows.size()) {
             return;
         }
 
-        // Header বাদ দিয়ে Row-এর View Index
         int viewIndex = rowIndex + 1;
 
         tableLayout.removeViewAt(viewIndex);
@@ -486,29 +556,46 @@ public class BondhuTable extends AndroidNonvisibleComponent {
 
         cellViews.remove(rowIndex);
 
-        // পরবর্তী Row-গুলোর Index নতুন করে বসানো
-        RefreshRowListeners();
+        // Selected Row Index ঠিক করা
+        if (selectedRow == rowIndex) {
+
+            selectedRow = -1;
+
+        } else if (selectedRow > rowIndex) {
+
+            selectedRow--;
+        }
 
         pendingDeleteRow = -1;
 
-        selectedRow = -1;
+        RefreshRowListeners();
 
         RowRemoved(rowIndex);
     }
 
     // ==============================
-    // ১০. Row Listener Refresh
+    // ১১. Row Listener Refresh
     // ==============================
 
     private void RefreshRowListeners() {
+
+        if (tableLayout == null) {
+            return;
+        }
 
         for (int i = 0; i < rows.size(); i++) {
 
             final int index = i;
 
-            View rowView = tableLayout.getChildAt(i + 1);
+            View rowView =
+                    tableLayout.getChildAt(i + 1);
 
-            rowView.setOnClickListener(new View.OnClickListener() {
+            if (!(rowView instanceof LinearLayout)) {
+                continue;
+            }
+
+            rowView.setOnClickListener(
+                    new View.OnClickListener() {
 
                 @Override
                 public void onClick(View view) {
@@ -519,18 +606,25 @@ public class BondhuTable extends AndroidNonvisibleComponent {
                 }
             });
 
-            LinearLayout rowLayout = (LinearLayout) rowView;
+            LinearLayout rowLayout =
+                    (LinearLayout) rowView;
 
-            for (int j = 0; j < rowLayout.getChildCount(); j++) {
+            for (int j = 0;
+                 j < rowLayout.getChildCount();
+                 j++) {
 
                 final int column = j;
 
-                TextView cell = (TextView) rowLayout.getChildAt(j);
+                TextView cell =
+                        (TextView) rowLayout.getChildAt(j);
 
-                cell.setOnClickListener(new View.OnClickListener() {
+                cell.setOnClickListener(
+                        new View.OnClickListener() {
 
                     @Override
                     public void onClick(View view) {
+
+                        selectedRow = index;
 
                         CellClicked(
                                 index,
@@ -544,26 +638,31 @@ public class BondhuTable extends AndroidNonvisibleComponent {
     }
 
     // ==============================
-    // ১১. Column Width পরিবর্তন
+    // ১২. Column Width
     // ==============================
 
     @SimpleFunction(description = "Column-এর Width পরিবর্তন করবে")
-    public void SetColumnWidth(int columnIndex, int width) {
+    public void SetColumnWidth(
+            int columnIndex,
+            int width) {
 
-        if (columnIndex < 0 || columnIndex >= headers.size()) {
+        if (columnIndex < 0 ||
+                columnIndex >= headers.size()) {
+
             ErrorOccurred("Invalid Column");
             return;
         }
 
         if (width < 30) {
+
             ErrorOccurred("Width কমপক্ষে 30 dp হতে হবে");
             return;
         }
 
         columnWidths.set(columnIndex, width);
 
-        headerViews.get(columnIndex).getLayoutParams().width =
-                dp(width);
+        headerViews.get(columnIndex)
+                .getLayoutParams().width = dp(width);
 
         headerViews.get(columnIndex).requestLayout();
 
@@ -581,7 +680,7 @@ public class BondhuTable extends AndroidNonvisibleComponent {
     }
 
     // ==============================
-    // ১২. Header Color
+    // ১৩. Header Background Color
     // ==============================
 
     @SimpleFunction(description = "Header-এর Background Color")
@@ -591,19 +690,12 @@ public class BondhuTable extends AndroidNonvisibleComponent {
 
         for (TextView header : headerViews) {
 
-            GradientDrawable background =
-                    new GradientDrawable();
-
-            background.setColor(headerColor);
-
-            background.setStroke(dp(1), borderColor);
-
-            header.setBackground(background);
+            applyBackground(header, color);
         }
     }
 
     // ==============================
-    // ১৩. Header Text Color
+    // ১৪. Header Text Color
     // ==============================
 
     @SimpleFunction(description = "Header Text Color")
@@ -612,12 +704,13 @@ public class BondhuTable extends AndroidNonvisibleComponent {
         headerTextColor = color;
 
         for (TextView header : headerViews) {
+
             header.setTextColor(color);
         }
     }
 
     // ==============================
-    // ১৪. Cell Color
+    // ১৫. সব Cell Background Color
     // ==============================
 
     @SimpleFunction(description = "সব Cell-এর Background Color")
@@ -629,13 +722,13 @@ public class BondhuTable extends AndroidNonvisibleComponent {
 
             for (TextView cell : row) {
 
-                SetCellBackground(cell, color);
+                applyBackground(cell, color);
             }
         }
     }
 
     // ==============================
-    // ১৫. নির্দিষ্ট Cell-এর Color
+    // ১৬. নির্দিষ্ট Cell Background
     // ==============================
 
     @SimpleFunction(description = "নির্দিষ্ট Cell-এর Color")
@@ -645,30 +738,19 @@ public class BondhuTable extends AndroidNonvisibleComponent {
             int color) {
 
         if (!validCell(rowIndex, columnIndex)) {
+
             ErrorOccurred("Invalid Cell");
             return;
         }
 
-        SetCellBackground(
-                cellViews.get(rowIndex).get(columnIndex),
-                color
-        );
-    }
+        TextView cell =
+                cellViews.get(rowIndex).get(columnIndex);
 
-    private void SetCellBackground(TextView cell, int color) {
-
-        GradientDrawable background =
-                new GradientDrawable();
-
-        background.setColor(color);
-
-        background.setStroke(dp(1), borderColor);
-
-        cell.setBackground(background);
+        applyBackground(cell, color);
     }
 
     // ==============================
-    // ১৬. নির্দিষ্ট Cell-এর Text Color
+    // ১৭. নির্দিষ্ট Cell Text Color
     // ==============================
 
     @SimpleFunction(description = "নির্দিষ্ট Cell-এর Text Color")
@@ -678,6 +760,8 @@ public class BondhuTable extends AndroidNonvisibleComponent {
             int color) {
 
         if (!validCell(rowIndex, columnIndex)) {
+
+            ErrorOccurred("Invalid Cell");
             return;
         }
 
@@ -687,7 +771,7 @@ public class BondhuTable extends AndroidNonvisibleComponent {
     }
 
     // ==============================
-    // ১৭. Text Size
+    // ১৮. Text Size
     // ==============================
 
     @SimpleFunction(description = "Text Size পরিবর্তন করবে")
@@ -700,19 +784,21 @@ public class BondhuTable extends AndroidNonvisibleComponent {
         textSize = size;
 
         for (TextView header : headerViews) {
+
             header.setTextSize(size);
         }
 
         for (ArrayList<TextView> row : cellViews) {
 
             for (TextView cell : row) {
+
                 cell.setTextSize(size);
             }
         }
     }
 
     // ==============================
-    // ১৮. Border Color
+    // ১৯. Border Color
     // ==============================
 
     @SimpleFunction(description = "Table Border Color")
@@ -720,13 +806,13 @@ public class BondhuTable extends AndroidNonvisibleComponent {
 
         borderColor = color;
 
-        // Header Refresh
+        // Header-এর নিজস্ব Background বজায় রাখা
         for (TextView header : headerViews) {
 
             SetBorder(header);
         }
 
-        // Cell Refresh
+        // Cell-এর নিজস্ব Background বজায় রাখা
         for (ArrayList<TextView> row : cellViews) {
 
             for (TextView cell : row) {
@@ -736,56 +822,72 @@ public class BondhuTable extends AndroidNonvisibleComponent {
         }
     }
 
+    // Background Color না বদলে Border পরিবর্তন
     private void SetBorder(TextView view) {
+
+        Object tag = view.getTag();
+
+        int backgroundColor = Color.WHITE;
+
+        if (tag instanceof Integer) {
+
+            backgroundColor = (Integer) tag;
+        }
 
         GradientDrawable background =
                 new GradientDrawable();
 
-        background.setColor(Color.TRANSPARENT);
+        background.setColor(backgroundColor);
 
         background.setStroke(dp(1), borderColor);
 
         view.setBackground(background);
+
+        view.setTag(Integer.valueOf(backgroundColor));
     }
 
     // ==============================
-    // ১৯. Row সংখ্যা
+    // ২০. Row সংখ্যা
     // ==============================
 
     @SimpleFunction(description = "মোট Row সংখ্যা")
     public int GetRowCount() {
+
         return rows.size();
     }
 
     // ==============================
-    // ২০. Column সংখ্যা
+    // ২১. Column সংখ্যা
     // ==============================
 
     @SimpleFunction(description = "মোট Column সংখ্যা")
     public int GetColumnCount() {
+
         return headers.size();
     }
 
     // ==============================
-    // ২১. Selected Row
+    // ২২. Selected Row
     // ==============================
 
     @SimpleFunction(description = "Selected Row Number")
     public int GetSelectedRow() {
+
         return selectedRow;
     }
 
     // ==============================
-    // ২২. Delete Confirmation চালু/বন্ধ
+    // ২৩. Delete Confirmation
     // ==============================
 
     @SimpleFunction(description = "Delete Confirmation চালু বা বন্ধ")
     public void SetDeleteConfirmation(boolean enabled) {
+
         confirmDelete = enabled;
     }
 
     // ==============================
-    // ২৩. সব Row মুছে ফেলা
+    // ২৪. সব Row মুছে ফেলা
     // ==============================
 
     @SimpleFunction(description = "সব Row মুছে ফেলবে")
@@ -812,10 +914,12 @@ public class BondhuTable extends AndroidNonvisibleComponent {
     }
 
     // ==============================
-    // ২৪. Cell Validation
+    // ২৫. Cell Validation
     // ==============================
 
-    private boolean validCell(int row, int column) {
+    private boolean validCell(
+            int row,
+            int column) {
 
         return row >= 0 &&
                 row < rows.size() &&
@@ -824,20 +928,14 @@ public class BondhuTable extends AndroidNonvisibleComponent {
     }
 
     // ==============================
-    // ২৫. Table Remove
+    // ২৬. Internal Table Remove
     // ==============================
 
-    @SimpleFunction(description = "সম্পূর্ণ Table Remove")
-    public void RemoveTable() {
+    private void removeTableInternal() {
 
         if (verticalScroll != null) {
 
-            ViewGroup parent =
-                    (ViewGroup) verticalScroll.getParent();
-
-            if (parent != null) {
-                parent.removeView(verticalScroll);
-            }
+            ViewParentHelper.remove(verticalScroll);
         }
 
         tableLayout = null;
@@ -847,6 +945,18 @@ public class BondhuTable extends AndroidNonvisibleComponent {
         horizontalScroll = null;
 
         verticalScroll = null;
+    }
+
+    // ==============================
+    // ২৭. সম্পূর্ণ Table Remove
+    // ==============================
+
+    @SimpleFunction(description = "সম্পূর্ণ Table Remove")
+    public void RemoveTable() {
+
+        boolean existed = verticalScroll != null;
+
+        removeTableInternal();
 
         headers.clear();
 
@@ -860,76 +970,148 @@ public class BondhuTable extends AndroidNonvisibleComponent {
 
         selectedRow = -1;
 
-        TableRemoved();
+        pendingDeleteRow = -1;
+
+        if (existed) {
+
+            TableRemoved();
+        }
     }
 
     // ==============================
-    // ২৬. Events
+    // ২৮. Events
     // ==============================
 
     @SimpleEvent(description = "Table তৈরি হলে")
     public void TableCreated() {
-        EventDispatcher.dispatchEvent(this, "TableCreated");
+
+        EventDispatcher.dispatchEvent(
+                this, "TableCreated"
+        );
     }
 
     @SimpleEvent(description = "Row যোগ হলে")
     public void RowAdded(int rowIndex) {
-        EventDispatcher.dispatchEvent(this, "RowAdded", rowIndex);
+
+        EventDispatcher.dispatchEvent(
+                this, "RowAdded", rowIndex
+        );
     }
 
     @SimpleEvent(description = "Row Click হলে")
     public void RowClicked(int rowIndex) {
-        EventDispatcher.dispatchEvent(this, "RowClicked", rowIndex);
+
+        EventDispatcher.dispatchEvent(
+                this, "RowClicked", rowIndex
+        );
     }
 
     @SimpleEvent(description = "Cell Click হলে")
-    public void CellClicked(int rowIndex, int columnIndex, String value) {
+    public void CellClicked(
+            int rowIndex,
+            int columnIndex,
+            String value) {
+
         EventDispatcher.dispatchEvent(
-                this, "CellClicked", rowIndex, columnIndex, value
+                this,
+                "CellClicked",
+                rowIndex,
+                columnIndex,
+                value
         );
     }
 
     @SimpleEvent(description = "Cell Update হলে")
-    public void CellUpdated(int rowIndex, int columnIndex, String value) {
+    public void CellUpdated(
+            int rowIndex,
+            int columnIndex,
+            String value) {
+
         EventDispatcher.dispatchEvent(
-                this, "CellUpdated", rowIndex, columnIndex, value
+                this,
+                "CellUpdated",
+                rowIndex,
+                columnIndex,
+                value
         );
     }
 
     @SimpleEvent(description = "Row Edit হলে")
     public void RowEdited(int rowIndex) {
-        EventDispatcher.dispatchEvent(this, "RowEdited", rowIndex);
+
+        EventDispatcher.dispatchEvent(
+                this, "RowEdited", rowIndex
+        );
     }
 
     @SimpleEvent(description = "Row Delete হলে")
     public void RowRemoved(int rowIndex) {
-        EventDispatcher.dispatchEvent(this, "RowRemoved", rowIndex);
+
+        EventDispatcher.dispatchEvent(
+                this, "RowRemoved", rowIndex
+        );
     }
 
     @SimpleEvent(description = "Delete Cancel হলে")
     public void DeleteCancelled(int rowIndex) {
-        EventDispatcher.dispatchEvent(this, "DeleteCancelled", rowIndex);
+
+        EventDispatcher.dispatchEvent(
+                this, "DeleteCancelled", rowIndex
+        );
     }
 
     @SimpleEvent(description = "Column Width পরিবর্তন হলে")
-    public void ColumnWidthChanged(int columnIndex, int width) {
+    public void ColumnWidthChanged(
+            int columnIndex,
+            int width) {
+
         EventDispatcher.dispatchEvent(
-                this, "ColumnWidthChanged", columnIndex, width
+                this,
+                "ColumnWidthChanged",
+                columnIndex,
+                width
         );
     }
 
     @SimpleEvent(description = "সব Row মুছে গেলে")
     public void TableCleared() {
-        EventDispatcher.dispatchEvent(this, "TableCleared");
+
+        EventDispatcher.dispatchEvent(
+                this, "TableCleared"
+        );
     }
 
     @SimpleEvent(description = "Table Remove হলে")
     public void TableRemoved() {
-        EventDispatcher.dispatchEvent(this, "TableRemoved");
+
+        EventDispatcher.dispatchEvent(
+                this, "TableRemoved"
+        );
     }
 
     @SimpleEvent(description = "Error হলে")
     public void ErrorOccurred(String message) {
-        EventDispatcher.dispatchEvent(this, "ErrorOccurred", message);
+
+        EventDispatcher.dispatchEvent(
+                this, "ErrorOccurred", message
+        );
+    }
+
+    // ==============================
+    // Parent থেকে View Remove
+    // ==============================
+
+    private static class ViewParentHelper {
+
+        static void remove(View view) {
+
+            android.view.ViewParent parent =
+                    view.getParent();
+
+            if (parent instanceof ViewGroup) {
+
+                ((ViewGroup) parent).removeView(view);
+            }
+        }
     }
 }
